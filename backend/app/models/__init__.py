@@ -1,0 +1,31 @@
+from app.models.models import (
+    User,
+    UploadedDocument,
+    GeneratedSummary,
+    Flashcard,
+    QuizAttempt,
+    QuizQuestion,
+    StudentAnswer,
+    StudySchedule,
+    StudyTask,
+    StudyProgress,
+    PerformanceRecord,
+    ChatMessage,
+    PasswordResetOTP,
+)
+
+__all__ = [
+    "User",
+    "UploadedDocument",
+    "GeneratedSummary",
+    "Flashcard",
+    "QuizAttempt",
+    "QuizQuestion",
+    "StudentAnswer",
+    "StudySchedule",
+    "StudyTask",
+    "StudyProgress",
+    "PerformanceRecord",
+    "ChatMessage",
+    "PasswordResetOTP",
+]
