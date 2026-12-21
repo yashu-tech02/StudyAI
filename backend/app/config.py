@@ -1,3 +1,4 @@
+import os
 from pathlib import Path
 from functools import lru_cache
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -5,6 +6,15 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent  # StudyAI root
 BACKEND_DIR = Path(__file__).resolve().parent.parent
+IS_VERCEL = bool(os.environ.get("VERCEL") or os.environ.get("VERCEL_ENV"))
+
+
+def _normalize_database_url(url: str) -> str:
+    if url.startswith("postgres://"):
+        return "postgresql+psycopg2://" + url[len("postgres://") :]
+    if url.startswith("postgresql://"):
+        return "postgresql+psycopg2://" + url[len("postgresql://") :]
+    return url
 
 
 class Settings(BaseSettings):
@@ -46,7 +56,27 @@ class Settings(BaseSettings):
 @lru_cache
 def get_settings() -> Settings:
     settings = Settings()
-    if settings.DATABASE_URL == "sqlite:///./studyai.db":
-        settings.DATABASE_URL = f"sqlite:///{(BACKEND_DIR / 'studyai.db').as_posix()}"
+
+    if IS_VERCEL:
+        # Vercel Functions have a read-only filesystem except /tmp.
+        if settings.UPLOAD_DIR in ("../uploads", str(BASE_DIR / "uploads")):
+            settings.UPLOAD_DIR = "/tmp/studyai_uploads"
+
+        env_pg = (
+            os.environ.get("POSTGRES_URL")
+            or os.environ.get("POSTGRES_PRISMA_URL")
+            or os.environ.get("DATABASE_URL")
+        )
+        if env_pg and not env_pg.startswith("sqlite"):
+            settings.DATABASE_URL = env_pg
+        elif settings.DATABASE_URL == "sqlite:///./studyai.db" or settings.DATABASE_URL.startswith(
+            f"sqlite:///{BACKEND_DIR.as_posix()}"
+        ):
+            settings.DATABASE_URL = "sqlite:////tmp/studyai.db"
+    else:
+        if settings.DATABASE_URL == "sqlite:///./studyai.db":
+            settings.DATABASE_URL = f"sqlite:///{(BACKEND_DIR / 'studyai.db').as_posix()}"
+
+    settings.DATABASE_URL = _normalize_database_url(settings.DATABASE_URL)
     Path(settings.UPLOAD_DIR).mkdir(parents=True, exist_ok=True)
     return settings
